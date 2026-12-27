@@ -4,7 +4,7 @@
 - **Event:** Build Break
 - **What it does:** Body doubling for things you've been putting off: say what you're avoiding, get a tiny first step, and a creature on a shared 3D island works beside you until it's done.
 - **Live app:** https://tremendous-marten-78.convex.site
-- **Repo:** https://github.com/prophen/the-island-that-never-sleeps
+- **Repo:** https://github.com/prophen/sit-with-me
 - **Frontend:** Convex static hosting
 - **Convex deployment:** https://tremendous-marten-78.convex.cloud
 - **Components:** @convex-dev/rate-limiter, @convex-dev/static-hosting
