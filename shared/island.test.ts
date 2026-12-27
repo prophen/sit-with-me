@@ -7,7 +7,7 @@ import { beatAt, gap, poseAt } from './motion';
 import { parseSentence } from './parse';
 import { FEARS, HABITS, LOVES, quirkSchema, TEMPERS } from './quirks';
 import { RECIPE, sentenceOf, shuffle } from './recipe';
-import { plot } from './garden';
+import { GARDEN_SIZE, plot, sizeAmong } from './garden';
 import { plantOf, seatFor, sitDown, standUp } from './session';
 import { LOAF, STARTER_PLANTS, starterWorld } from './starters';
 import { cleanGoal, ladderFor, outcomeOf, unstick } from './steps';
@@ -114,8 +114,10 @@ describe('work sessions', () => {
       w = play(w, t, 60_000); expect(me().scenes).toBeGreaterThan(5); // back to its own life
     }
   });
-  it('keeps the garden from piling up', () => {
-    let w = starterWorld(NOW); for (let i = 0; i < 10; i++) { const id = `yours-${i}`; w = { ...w, plants: [...w.plants, plantOf({ id, goal: '', who: 'loaf', outcome: 'done', at: 0, ...plot(w.plants, id) })] }; }
-    const mine = w.plants.slice(-10); mine.forEach((p, i) => mine.slice(i + 1).forEach(o => expect(gap(p, o)).toBeGreaterThan(0.4)));
+  it('keeps a full garden from piling up, and every plant within reach', () => {
+    let w = starterWorld(NOW); for (let i = 0; i < GARDEN_SIZE; i++) { const id = `yours-${i}`; w = { ...w, plants: [...w.plants, plantOf({ id, goal: '', who: 'loaf', outcome: 'done', at: 0, ...plot(w.plants, id) })] }; }
+    const mine = w.plants.slice(-GARDEN_SIZE); w.plants.forEach((p, i) => mine.slice(Math.max(0, i - w.plants.length + GARDEN_SIZE + 1)).forEach(o => { if (p !== o) expect(gap(p, o)).toBeGreaterThan(0.5); }));
+    for (const e of mine) { const after = standUp(sitDown(w, 'loaf', NOW, true), { id: e.id, goal: '', who: 'loaf', outcome: 'done', at: 0, x: e.x, z: e.z }, NOW); expect(gap(after.creatures.find(c => c.id === 'loaf')!.script.at(-1)!.to, e), `${e.x}, ${e.z}`).toBeLessThan(1.4); }
+    expect([sizeAmong(0), sizeAmong(12)]).toEqual([1, 1]); expect(sizeAmong(GARDEN_SIZE)).toBeCloseTo(0.62); expect(sizeAmong(999)).toBeCloseTo(0.62);
   });
 });

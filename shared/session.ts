@@ -41,7 +41,7 @@ export function standUp(world: World, e: Entry, now: number): World {
   const c = world.creatures.find(o => o.id === e.who); if (!c) return world;
   const s = new Writer(placeOf(c, now), now).go([DESK_SIDE], 'walk');
   // Beside the plant, never behind it, so both are in view
-  const near = 0.75 + c.size * 0.55; for (const turn of [1.45, -1.45, 1, -1, 2, -2, 2.6, -2.6, 0, 3.1]) { const to = { x: e.x + Math.sin(turn) * near, z: e.z + Math.cos(turn) * near }, way = route(DESK_SIDE, to, seeded(e.id)); if (way) { s.go(way, 'run', 'music'); break; } }
+  const near = 0.75 + c.size * 0.55; const r = seeded(e.id); for (const turn of [1.45, -1.45, 1, -1, 2, -2, 2.6, -2.6, 0, 3.1, 1.45, -1.45, 1, -1, 2, -2]) { const to = { x: e.x + Math.sin(turn) * near, z: e.z + Math.cos(turn) * near }, way = route(DESK_SIDE, to, r); if (way) { s.go(way, 'run', 'music'); break; } }
   const planted = s.t + 500, facing = towards(s.at, e);
   s.do('give', 1100, { facing }).do(e.outcome === 'later' ? 'look' : c.quirk.habit === 'spins' ? 'spin' : 'celebrate', 3200, { facing, emote: 'heart' }).do('look', 5000);
   return { ...put(world, c, s, s.t), plants: [...world.plants, plantOf(e, planted)] };

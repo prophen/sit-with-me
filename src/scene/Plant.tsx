@@ -52,13 +52,14 @@ export function plantModel(look: PlantLook, variant: number): Model {
   return m;
 }
 
-export function Plant({ plant, delay, onPick }: { plant: PlantEntity; delay: number; onPick?: (id: string) => void }) {
+export function Plant({ plant, scale = 1, delay, onPick }: { plant: PlantEntity; /** Below 1 when the garden is crowded. */ scale?: number; delay: number; onPick?: (id: string) => void }) {
   const r = seeded(plant.id), roll = Math.floor(r() * VARIANTS), variant = plant.variant ?? roll, turn = plant.look.type === 'flower' ? r(-0.5, 0.5) : r(0, 6), m = useMemo(() => plantModel(plant.look, variant), [plant.look, variant]);
-  const ref = useRef<Group>(null), age = useRef(-delay);
-  useFrame((_, dt) => { // grow in with a little overshoot, then leave it alone
-    if (age.current >= 1 || (plant.plantedAt ?? 0) > Date.now()) return;
-    age.current = Math.min(1, age.current + Math.min(dt, 0.05) * 1.1); const x = Math.max(0, age.current);
-    ref.current!.scale.setScalar(Math.max(0.0001, plant.size * (x >= 1 ? 1 : 1 - Math.pow(2, -9 * x) * cos(x * 15))));
+  const ref = useRef<Group>(null), age = useRef(-delay), size = useRef(plant.size * scale);
+  useFrame((_, dt) => { // grow in with a little overshoot, then change only to make room for others
+    const want = plant.size * scale, still = Math.abs(want - size.current) < 0.002;
+    if ((age.current >= 1 && still) || (plant.plantedAt ?? 0) > Date.now()) return;
+    age.current = Math.min(1, age.current + Math.min(dt, 0.05) * 1.1); size.current = still ? want : size.current + (want - size.current) * (1 - Math.exp(-Math.min(dt, 0.05) * 2)); const x = Math.max(0, age.current);
+    ref.current!.scale.setScalar(Math.max(0.0001, size.current * (x >= 1 ? 1 : 1 - Math.pow(2, -9 * x) * cos(x * 15))));
   });
   return (
     <group ref={ref} position={[plant.x, heightAt(plant.x, plant.z), plant.z]} rotation-y={turn} scale={0.0001} onClick={onPick && (e => { if (e.delta <= 6) { e.stopPropagation(); onPick(plant.id); } })} onPointerOver={onPick && (() => { document.body.style.cursor = 'pointer'; })} onPointerOut={onPick && (() => { document.body.style.cursor = ''; })}>

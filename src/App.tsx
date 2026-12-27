@@ -1,7 +1,7 @@
 import { Canvas, type RootState } from '@react-three/fiber';
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NeutralToneMapping, PCFShadowMap } from 'three';
-import { plot } from '../shared/garden';
+import { plot, sizeAmong } from '../shared/garden';
 import { lookUp, plantOf, sitDown, standUp, type Entry, type Outcome, type Session } from '../shared/session';
 import { cleanGoal, ladderFor, outcomeOf, unstick, type Stuck } from '../shared/steps';
 import { bookChime, cancelChime, clock, useNow } from './focus/clock';
@@ -104,6 +104,7 @@ function Island() {
   // After a reload, browsers allow sound only once you click something
   useEffect(() => { if (!session || Date.now() >= session.endsAt) return; const f = () => bookChime(session.endsAt); addEventListener('pointerdown', f, { once: true }); return () => removeEventListener('pointerdown', f); }, []);
   useEffect(() => { document.title = phase === 'work' && session ? `${clock(session.endsAt - now)} · ${companion(session.who).name} is with you` : phase === 'check' ? 'How did it go?' : NAME; }, [phase, session, now]);
+  const crowd = sizeAmong(world.plants.filter(p => p.plantedAt !== undefined).length);
   const work = (tight: boolean) => session && phase === 'work' && <WorkPanel session={session} say={say} note={note} now={now} thinking={thinking} pass={pass} tight={tight} onStuck={stuck} onTell={tell} onFinish={check} onFloat={!tight && canFloat && !win && three ? () => { openFloating().then(setWin, () => setSay('This browser wouldn’t open the small window.')); } : undefined} />;
 
   return (
@@ -113,7 +114,7 @@ function Island() {
           <Daylight low={low} /><Sky /><Water /><SmallLife />
           <Land low={low} onGround={phase === 'work' ? () => {} : feed} />
           <Desk worker={world.creatures.find(c => c.id === who) ?? null} />
-          {world.plants.map((p, i) => <Plant key={p.id} plant={p} delay={p.plantedAt ? 0 : 0.3 + Math.min(i, 50) * 0.03} onPick={p.plantedAt === undefined || phase === 'work' ? undefined : setMemory} />)}
+          {world.plants.map((p, i) => <Plant key={p.id} plant={p} scale={p.plantedAt === undefined ? 1 : crowd} delay={p.plantedAt ? 0 : 0.3 + Math.min(i, 50) * 0.03} onPick={p.plantedAt === undefined || phase === 'work' ? undefined : setMemory} />)}
           {world.creatures.map(c => <Creature key={c.id} creature={c} onPick={pick} />)}
           <Guests people={shared.status === 'live' ? shared.people : []} onWave={wave} />
           {world.gifts.map(g => <GiftBox key={g.id} gift={g} />)}
@@ -133,7 +134,7 @@ function Island() {
         {phase === 'plan' && <PlanPanel goal={goal} step={step} who={who} thinking={thinking} stock={stock && shared.able.coach && connected} canShrink={rung < ladder.length - 1} onStep={setStep} onShrink={() => { setRung(rung + 1); setStep(ladder[rung + 1]); }} onBack={() => { drop(); setPhase('ask'); }} onStart={start} />}
         {work(false)}
         {phase === 'check' && session && <CheckPanel session={session} now={now} pass={pass} thinking={thinking} onTell={reflect} onOutcome={o => void finish(o)} onMore={more} />}
-        {phase === 'planted' && yours && <PlantedPanel entry={yours} say={say} total={entries.length} onAgain={again} onNew={fresh} />}
+        {phase === 'planted' && yours && <PlantedPanel entry={yours} say={say} total={entries.filter(e => world.plants.some(p => p.id === e.id)).length} onAgain={again} onNew={fresh} />}
       </div>
       {win && three && <Floating win={win} three={three} onClose={sink}>{work(true) || <section className="work tight"><p className="step">{phase === 'check' ? 'Time’s up. Tell me how it went in the main window.' : 'Nice work.'}</p></section>}</Floating>}
     </>
