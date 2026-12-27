@@ -1,12 +1,12 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# The Island That Never Sleeps
+# Sit With Me
 
-Company for the thing you've been putting off. Say what you're avoiding, get a tiny first step, and a creature on a 3D island sits down and works beside you until it's done. No camera, no chat, no streaks. Made for Build Break Week 2.
+Company for the thing you've been putting off. Say what you're avoiding, get a tiny first step, and a creature on a 3D island sits down and works beside you until it's done. No camera, no chat, no streaks. Made for Build Break Week 2, and first called The Island That Never Sleeps.
 
 **[Visit the island](https://tremendous-marten-78.convex.site)**
 
-![A penguin working at a desk by the pond, with another visitor's creature at a second desk](public/share.jpg)
+![Loaf, a lavender dragon in a straw hat, works at a small desk on the island](public/og.jpg)
 
 ## Status
 

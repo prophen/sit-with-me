@@ -25,7 +25,7 @@ import { AskPanel, CarePanel, CheckPanel, Company, Memory, PlanPanel, PlantedPan
 
 /** Phones and small tablets get fewer pixels and no lens effects. */
 const low = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
-const NAME = 'The Island That Never Sleeps';
+const NAME = 'Sit With Me';
 
 class Fallback extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
