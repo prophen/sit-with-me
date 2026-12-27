@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** gpt-6.1-terra (OpenAI), assemblyai-stt-3-7-realtime-agent (AssemblyAI speech to text)
 - **Started:** 2026-12-27T03:07:04Z
-- **Last updated:** 2026-12-27T07:49:05Z
+- **Last updated:** 2026-12-27T09:19:24Z
 
 ## Partner evidence
 
@@ -53,3 +53,11 @@ trails off gets more time (`convex/convex.config.ts`, `src/focus/listen.ts`,
 Renamed the app from The Island That Never Sleeps to Sit With Me, which says what
 it does. Added an icon of Loaf the dragon, a share image and link preview details
 (`index.html`, `public/icon.svg`, `public/og.jpg`).
+
+### 2026-12-27 - 16597f5
+Fixed the timer running into the step text at ten minutes and up. Made room for
+a full garden of 40 visitor plants: the server now looks for space across more of
+the island, plants shrink a little past a dozen, and companions can walk to every
+new one. The count of your plants now leaves out any that have made way for newer
+ones (`src/styles.css`, `shared/garden.ts`, `shared/session.ts`,
+`src/scene/Plant.tsx`, `src/App.tsx`, `shared/island.test.ts`).
