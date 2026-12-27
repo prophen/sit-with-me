@@ -50,7 +50,8 @@ legend { padding: 0 0 9px; font-size: 16px; }
 .bar { height: 8px; border-radius: 9px; background: var(--tan); overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: 9px; background: #7a5cf0; transition: width 0.5s linear; }
 .line { display: flex; align-items: center; gap: 18px; }
-.line time { min-width: 3.1ch; font: 400 38px/1 var(--display); font-variant-numeric: tabular-nums; }
+.line time { flex: none; white-space: nowrap; min-width: 2.75em; font: 400 38px/1 var(--display); font-variant-numeric: tabular-nums; }
+.line time.long { min-width: 3.5em; } /* 10:00 and up. The digits are not all one width, so this keeps the words beside it still. */
 .step { font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
 .say { font-size: 16px; line-height: 1.4; animation: pop 0.3s var(--bounce); transform-origin: left; }
 .say b { font: 400 14px/1 var(--display); color: #6a4be0; margin-right: 5px; }

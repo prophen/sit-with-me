@@ -68,7 +68,7 @@ export function WorkPanel({ session, say, note, now, thinking, pass, tight = fal
         <div className="reasons">{(Object.keys(STUCK) as Stuck[]).map(k => <button key={k} className="chip" onClick={() => { onStuck(k); setAsking(false); }}>{STUCK[k]}</button>)}</div>
         <button className="quiet" onClick={() => setAsking(false)}>Never mind</button>
       </> : <>
-        <div className="line"><time role="timer">{clock(left)}</time><div><p className="step">{session.step}</p></div></div>
+        <div className="line"><time role="timer" className={left > 599_000 ? 'long' : undefined}>{clock(left)}</time><div><p className="step">{session.step}</p></div></div>
         {note && <p className="say" role="status"><b>{note}</b></p>}
         {thinking ? <p className="say" role="status"><b>{name}</b> is thinking…</p> : say && <Says who={session.who}>{say}</Says>}
         <div className="acts"><button className="main" onClick={onFinish}>I’m finished</button><button className="soft" onClick={() => setAsking(true)}>I’m stuck</button>{onFloat && <button className="quiet" onClick={onFloat}>Keep {name} on screen</button>}</div>
