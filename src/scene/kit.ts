@@ -5,7 +5,7 @@ const BALL = new SphereGeometry(1, 28, 20), PEBBLE = new SphereGeometry(1, 14, 1
 
 /** Collects small rounded parts and merges them into one mesh, so a whole flower is one draw call. */
 export class Kit {
-  private parts: { g: BufferGeometry; m: Matrix4; c: Color }[] = [];
+  private parts: { g: BufferGeometry; m: Matrix4; c: Color | null }[] = [];
   private stack = [new Matrix4()];
 
   within(at: V3, turn: V3, scale: number, draw: () => void) {
@@ -17,6 +17,8 @@ export class Kit {
   }
   ball(color: string, at: V3, r: number | V3, turn: V3 = [0, 0, 0]) { return this.add((typeof r === 'number' ? r : Math.max(...r)) < 0.24 ? PEBBLE : BALL, color, at, turn, r); }
   capsule(color: string, r: number, length: number, at: V3 = [0, 0, 0], turn: V3 = [0, 0, 0]) { return this.add(new CapsuleGeometry(r, length, 6, 14), color, at, turn); }
+  /** Add a geometry that already carries its own vertex colors. */
+  paint(g: BufferGeometry) { this.parts.push({ g, m: this.stack.at(-1)!.clone(), c: null }); return this; }
   /** Spin a profile of [radius, height] points into a rounded solid. */
   spin(color: string, profile: [number, number][], at: V3 = [0, 0, 0], turn: V3 = [0, 0, 0], scale: number | V3 = 1) { return this.add(spin(profile), color, at, turn, scale); }
   tube(color: string, pts: V3[], r0: number, r1 = r0) { return this.add(taper(pts, r0, r1), color); }
@@ -32,7 +34,7 @@ export class Kit {
       for (let k = 0; k < n; k++) {
         p.fromBufferAttribute(P as BufferAttribute, k).applyMatrix4(m).toArray(pos, (v + k) * 3);
         p.fromBufferAttribute(N as BufferAttribute, k).transformDirection(q).toArray(nor, (v + k) * 3);
-        c.toArray(col, (v + k) * 3);
+        if (c) c.toArray(col, (v + k) * 3); else { const K = g.attributes.color; col[(v + k) * 3] = K.getX(k); col[(v + k) * 3 + 1] = K.getY(k); col[(v + k) * 3 + 2] = K.getZ(k); }
       }
       if (g.index) for (let k = 0; k < g.index.count; k++) idx[i++] = v + g.index.getX(k); else for (let k = 0; k < n; k++) idx[i++] = v + k;
       v += n;

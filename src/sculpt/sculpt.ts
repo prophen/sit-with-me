@@ -15,7 +15,7 @@ export interface Sculpture {
 }
 
 /** Only these fields change the mesh; colors are painted afterwards. */
-export const shapeKey = (l: CreatureLook) => [l.body, l.ears, l.horns, l.tail, l.wings, l.pattern, l.held].join('-');
+export const shapeKey = (l: CreatureLook) => [l.body, l.ears, l.horns, l.tail, l.wings, l.back, l.pattern, l.held].join('-');
 
 const cell = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
@@ -36,6 +36,10 @@ export function sculpt(look: CreatureLook, size = 0.034): Sculpture {
     position.set([x, y, z], v * 3); normal.set(q, v * 3); f(x, y, z, w);
     radius = Math.max(radius, Math.hypot(x, z));
     if (plan.belly) { const [c, r] = plan.belly; w[0] = Math.max(w[0], (1 - smooth(.93, 1.05, Math.hypot((x - c[0]) / r[0], (y - c[1]) / r[1], (z - c[2]) / r[2]))) * smooth(-.1, .02, q[2])); }
+    if (plan.shell && w[2] > .5) { // painted spiral
+      const dy = y - plan.shell.at[1], dz = z - plan.shell.at[2], rho = Math.hypot(dy, dz) / plan.shell.r[1], swirl = smooth(.45, .7, Math.sin(Math.atan2(dy, dz) - rho * 9)) * smooth(.06, .16, rho);
+      w[1] = 0; w[2] *= 1 - swirl; w[5] = 0; if (swirl > 0) w[1] = swirl;
+    }
     let blush = 0;
     for (const c of cheeks) blush = Math.max(blush, (1 - smooth(.35, 1.1, Math.hypot((x - c[0]) / .12, (y - c[1]) / .08, (z - c[2]) / .13))) * .62);
     let mark = 0;

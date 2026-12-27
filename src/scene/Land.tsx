@@ -4,7 +4,7 @@ import { AdditiveBlending, CapsuleGeometry, Color, CylinderGeometry, DoubleSide,
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { PALETTE as C } from '../../shared/appearance';
 import { seeded } from '../../shared/random';
-import { grassRadius, GROUND, HILL, HILL_TOP, hillRadius, LIGHTHOUSE, POND, pondRadius, sandRadius, STEPPING_STONES } from '../../shared/terrain';
+import { grassRadius, GROUND, HILL, HILL_TOP, hillRadius, LANTERNS, LIGHTHOUSE, POND, pondRadius, sandRadius, STEPPING_STONES } from '../../shared/terrain';
 import { Kit, puff, slab } from './kit';
 import { lawn, materials, uniforms } from './materials';
 
@@ -49,7 +49,7 @@ function fixtures() {
   });
   lamps.within([LIGHTHOUSE.x, 0.2, LIGHTHOUSE.z], [0, -0.3, 0], 0.92, () => { lamps.capsule('#ffeba6', 0.24, 0.18, [0, 2.98, 0]).ball('#ffd98a', [0, 1.5, 0.44], [0.11, 0.15, 0.05]); });
   // Lanterns
-  for (const [x, z, t] of [[4.35, 4.35, 0.2], [0.55, 1.9, -0.3], [-1.55, 0.9, 0.3]]) {
+  for (const [x, z, t] of LANTERNS) {
     k.within([x, GROUND, z], [0, t, 0], 0.9, () => { k.capsule(C.wood, 0.05, 0.95, [0, 0.5, 0]).tube(C.wood, [[0, 0.95, 0], [0.05, 1.1, 0], [0.24, 1.12, 0]], 0.045); for (const y of [1.02, 0.72]) k.ball(C.plum, [0.26, y, 0], [0.11, 0.04, 0.11]); });
     lamps.within([x, GROUND, z], [0, t, 0], 0.9, () => { lamps.ball('#ffeba6', [0.26, 0.87, 0], [0.15, 0.17, 0.15]); });
   }
@@ -87,12 +87,12 @@ function Beam() {
   return <group ref={spinRef} position={[LIGHTHOUSE.x, 2.94, LIGHTHOUSE.z]}><mesh geometry={geo} material={mat} /></group>;
 }
 
-export function Land({ low }: { low: boolean }) {
+export function Land({ low, onGround }: { low: boolean; onGround: (x: number, z: number) => void }) {
   const land = useMemo(ground, []), { solid, lamps } = useMemo(fixtures, []), sail = useMemo(sails, []), blades = useRef<Group>(null);
   useFrame(() => { blades.current!.rotation.z = still ? -0.4 : -uniforms.uTime.value * 0.55; });
   return (
     <>
-      <mesh geometry={land} material={materials.ground} castShadow receiveShadow />
+      <mesh geometry={land} material={materials.ground} castShadow receiveShadow onClick={e => { if (e.delta <= 6) { e.stopPropagation(); onGround(e.point.x, e.point.z); } }} />
       <mesh geometry={solid} material={materials.hard} castShadow receiveShadow />
       <mesh geometry={lamps} material={materials.lamp} />
       <group position={[HILL.x, HILL_TOP - 0.03, HILL.z]} rotation-y={0.35}><group ref={blades} position={[0, 2.32, 1.02]}><mesh geometry={sail} material={materials.hard} castShadow /></group></group>

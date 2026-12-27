@@ -6,6 +6,7 @@ export const EARS = ['none', 'round', 'pointy', 'floppy', 'leaf', 'frills', 'ant
 export const HORNS = ['none', 'nubs', 'unicorn', 'sprout'] as const;
 export const TAILS = ['none', 'puff', 'curl', 'long', 'leaf'] as const;
 export const WINGS = ['none', 'small', 'big'] as const;
+export const BACKS = ['none', 'shell'] as const;
 export const PATTERNS = ['plain', 'spots', 'stripes'] as const;
 export const HATS = ['none', 'strawHat', 'bow', 'flower'] as const;
 export const HELD = ['none', 'wateringCan'] as const;
@@ -19,6 +20,7 @@ export const creatureLook = z.object({
   horns: z.enum(HORNS),
   tail: z.enum(TAILS),
   wings: z.enum(WINGS),
+  back: z.enum(BACKS),
   pattern: z.enum(PATTERNS),
   hat: z.enum(HATS),
   held: z.enum(HELD),

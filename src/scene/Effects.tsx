@@ -23,6 +23,6 @@ export function Effects() {
   }, [gl, scene, camera]);
   useEffect(() => { fx.composer.setPixelRatio(dpr); fx.composer.setSize(size.width, size.height); fx.lens.uniforms.aspect.value = size.width / size.height; }, [fx, size, dpr]);
   useEffect(() => () => { fx.bloom.dispose(); fx.composer.dispose(); }, [fx]);
-  useFrame(() => { const n = uniforms.uNight.value; fx.bloom.strength = 0.05 + 0.35 * n; fx.bloom.threshold = 1.3 - 0.4 * n; fx.composer.render(); }, 1);
+  useFrame(() => { const n = uniforms.uNight.value; fx.bloom.strength = 0.05 + 0.15 * n; fx.bloom.threshold = 1.3 - 0.4 * n; fx.composer.render(); }, 1);
   return null;
 }

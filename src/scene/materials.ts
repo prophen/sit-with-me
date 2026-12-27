@@ -44,20 +44,20 @@ export const lawn = (() => {
 })();
 
 /** Head turns and wing flaps bend one continuous skin, so nothing separates when it moves. */
-export interface BendUniforms { uPivot: IUniform<Vector3>; uTurn: IUniform<Vector3>; uFlap: IUniform<number>; uRoot: IUniform<number>; [k: string]: IUniform }
+export interface BendUniforms { uPivot: IUniform<Vector3>; uTurn: IUniform<Vector3>; uFlap: IUniform<number>; uRoot: IUniform<number>; uTuck: IUniform<number>; [k: string]: IUniform }
 export function creatureSkin(pivot: [number, number, number], wingRoot: number, glow: boolean) {
-  const bend: BendUniforms = { uPivot: { value: new Vector3(...pivot) }, uTurn: { value: new Vector3() }, uFlap: { value: 0 }, uRoot: { value: wingRoot } };
+  const bend: BendUniforms = { uPivot: { value: new Vector3(...pivot) }, uTurn: { value: new Vector3() }, uFlap: { value: 0 }, uRoot: { value: wingRoot }, uTuck: { value: 0 } };
   const patch = (s: Shader) => {
     Object.assign(s.uniforms, bend);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec2 rig; uniform vec3 uPivot, uTurn; uniform float uFlap, uRoot;
+      attribute vec2 rig; uniform vec3 uPivot, uTurn; uniform float uFlap, uRoot, uTuck;
       mat3 rX(float a){ float c = cos(a), s = sin(a); return mat3(1,0,0, 0,c,s, 0,-s,c); }
       mat3 rY(float a){ float c = cos(a), s = sin(a); return mat3(c,0,-s, 0,1,0, s,0,c); }
       mat3 rZ(float a){ float c = cos(a), s = sin(a); return mat3(c,s,0, -s,c,0, 0,0,1); }
       mat3 headM(){ vec3 t = uTurn * rig.x; return rY(t.y) * rX(t.x) * rZ(t.z); }
       mat3 wingM(){ return rY(rig.y * uFlap); }`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = headM() * (wingM() * normal);')
-      .replace('#include <begin_vertex>', 'vec3 wr = vec3(sign(rig.y) * .25, 0., uRoot);\nvec3 transformed = headM() * (wingM() * (position - wr) + wr - uPivot) + uPivot;');
+      .replace('#include <begin_vertex>', 'vec3 wr = vec3(sign(rig.y) * .25, 0., uRoot);\nfloat tuck = uTuck * rig.x;\nvec3 transformed = headM() * (wingM() * (position - wr) + wr - uPivot) * (1. - .42 * tuck) + uPivot + vec3(0., -.06, -.3) * tuck;');
   };
   const skin = new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.1 });
   skin.onBeforeCompile = s => { patch(s); finish(s, glow ? 0.55 : 0); };

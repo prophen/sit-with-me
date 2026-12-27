@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { BackSide, CircleGeometry, Color, DirectionalLight, DoubleSide, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PlaneGeometry, PMREMGenerator, PointLight, Scene, ShaderMaterial, SphereGeometry, type Group } from 'three';
 import { PALETTE as C } from '../../shared/appearance';
 import { seeded } from '../../shared/random';
+import { BUTTERFLIES, butterflyAt, gullAt } from '../../shared/ambient';
 import { GROUND } from '../../shared/terrain';
 import { current, updateDaylight } from './daylight';
 import { Kit, puff } from './kit';
@@ -72,18 +73,18 @@ export function SmallLife() {
   const homes = useMemo(() => { const r = seeded('fireflies'); return Array.from({ length: 26 }, () => ({ x: r(-5.5, 5.5), y: r(1.6, 3.2), z: r(-4, 5.5), p: r(0, 6) })); }, []);
   const wings = useMemo(() => [C.butter, C.pink, C.sky].map(c => new Kit().add(puff(s => { s.moveTo(0, 0); s.bezierCurveTo(0.02, 0.18, 0.24, 0.22, 0.22, 0.06); s.bezierCurveTo(0.3, -0.06, 0.1, -0.2, 0, 0); }, 0.005, 0.012), c, [0, 0, 0], [-PI / 2, 0, 0]).build()), []);
   const gull = useMemo(() => { const k = new Kit(); k.ball(C.white, [0, 0, 0], [0.1, 0.09, 0.22]); for (const s of [-1, 1]) k.tube(C.white, [[0, 0.02, 0], [s * 0.28, 0.16, 0.02], [s * 0.58, 0.04, -0.06]], 0.05, 0.02); return k.build(); }, []);
-  const spots = [[-3.4, 2.2], [-4.6, 3.2], [4.6, 3]];
   useFrame(() => {
     const t = uniforms.uTime.value, n = uniforms.uNight.value;
     flies.current!.visible = n > 0.05; butterflies.current!.visible = n < 0.6; gulls.current!.visible = n < 0.6;
     if (flies.current!.visible) flies.current!.children.forEach((o, i) => { const f = homes[i]; o.position.set(f.x + sin(t * 0.4 + f.p) * 0.8, f.y + sin(t * 0.9 + f.p * 2) * 0.3, f.z + cos(t * 0.33 + f.p) * 0.8); o.scale.setScalar(n * (0.02 + 0.022 * (1 + sin(t * 2 + f.p * 3)))); });
-    butterflies.current!.children.forEach((o, i) => { const a = t * 0.5 + i * 2; o.position.set(spots[i][0] + sin(a) * 1.1, GROUND + 1.35 + sin(t * 1.7 + i) * 0.22, spots[i][1] + sin(a * 2) * 0.5); o.rotation.set(0.5, a, 0); o.children.forEach((w, k) => { w.rotation.z = (k ? 1 : -1) * (0.35 + sin(t * 13 + i) * 0.65); }); });
-    gulls.current!.children.forEach((o, i) => { const a = -t * 0.13 + i * 0.35; o.position.set(cos(a) * (9.5 + i), 6.2 + i * 0.4 + sin(t * 0.7 + i) * 0.3, sin(a) * (7 + i) - 3); o.rotation.set(0, -a, 0.25); o.scale.y = 0.6 + 0.55 * sin(t * 4 + i * 2); });
+    const now = Date.now();
+    butterflies.current!.children.forEach((o, i) => { const b = butterflyAt(i, now); o.position.set(b.x, b.y, b.z); o.rotation.set(0.5, b.turn, 0); o.children.forEach((w, k) => { w.rotation.z = (k ? 1 : -1) * (0.35 + sin(t * 13 + i) * 0.65); }); });
+    gulls.current!.children.forEach((o, i) => { const b = gullAt(i, now); o.position.set(b.x, b.y, b.z); o.rotation.set(0, b.turn, 0.12); o.scale.y = 0.6 + 0.55 * sin(t * 4 + i * 2); });
   });
   return (
     <>
       <group ref={flies}>{homes.map((_, i) => <mesh key={i} geometry={fly} material={glow} />)}</group>
-      <group ref={butterflies}>{wings.map((w, i) => <group key={i}><group><mesh geometry={w} material={materials.wing} scale-x={-1} /></group><group><mesh geometry={w} material={materials.wing} /></group></group>)}</group>
+      <group ref={butterflies}>{wings.slice(0, BUTTERFLIES).map((w, i) => <group key={i}><group><mesh geometry={w} material={materials.wing} scale-x={-1} /></group><group><mesh geometry={w} material={materials.wing} /></group></group>)}</group>
       <group ref={gulls}>{[0, 1, 2].map(i => <mesh key={i} geometry={gull} material={materials.wing} />)}</group>
     </>
   );

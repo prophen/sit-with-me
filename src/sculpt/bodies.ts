@@ -13,11 +13,11 @@ interface Body {
   /** Holding spot when the tail is not doing the work. */
   hand: { at: Vec3; withHead: boolean };
 }
-export interface Plan extends Omit<Body, 'hand'> { can: { at: Vec3; turn: number; withHead: boolean } | null; wingRoot: number; glow: boolean }
+export interface Plan extends Omit<Body, 'hand'> { can: { at: Vec3; turn: number; withHead: boolean } | null; wingRoot: number; glow: boolean; shell: { at: Vec3; r: Vec3 } | null }
 
 const above = (a: number, b: number) => (_x: number, y: number) => smooth(a, b, y);
 
-const BODY: Record<CreatureLook['body'], () => Body> = {
+const BODY: Record<CreatureLook['body'], (look: CreatureLook) => Body> = {
   fourLegged: () => ({
     prims: [blob([0, .47, -.4], [.52, .42, .68]), blob([0, .76, .3], [.62, .45, .47], { k: .32 }), blob([0, .64, .62], [.42, .2, .2], { k: .22 }),
       ...mirror([limb([.32, .3, .18], [.36, .1, .26], .17, .15, { k: .16 }), limb([.35, .3, -.72], [.38, .1, -.68], .18, .155, { k: .16 })])],
@@ -40,8 +40,9 @@ const BODY: Record<CreatureLook['body'], () => Body> = {
     ear: [.36, 1.93, .1], earSize: .8, horn: [.19, 2.03, .1], crown: [0, 2.12, .14], tail: [0, .46, -.65], tailRadius: .26, wing: [[.27, .8, -.36], .78, .1], ridge: [[1.86, -.17, 1], [1.6, -.12, 1.05], [1.32, -.13, 1.1], [1.07, -.2, 1.15], [.98, -.52, 1.1]],
     hat: [0, 2.09, .12, .78], hand: { at: [0, 1.36, .72], withHead: true },
   }),
-  long: () => ({
-    prims: [...[0, 1, 2, 3, 4].map(i => blob([Math.sin(i * .9) * .1, .33 - i * .012, .02 - i * .34], [.35 - i * .02, .33 - i * .02, .27], { k: .1, ch: i % 2 ? 'accent' : undefined })), blob([0, .58, .32], [.48, .43, .43], { k: .16 }),
+  long: look => ({
+    prims: look.back === 'shell' ? [ // snail: one smooth foot instead of segments and legs
+      ...noodle([[0, .3, .2], [0, .26, -.4], [0, .19, -1], [0, .1, -1.5]], .3, .07, { k: .2 }), blob([0, .13, -.35], [.36, .13, .9], { k: .14, ch: 'belly' }), blob([0, .4, .16], [.33, .36, .3], { k: .2 }), blob([0, .62, .32], [.46, .42, .42], { k: .2 })] : [...[0, 1, 2, 3, 4].map(i => blob([Math.sin(i * .9) * .1, .33 - i * .012, .02 - i * .34], [.35 - i * .02, .33 - i * .02, .27], { k: .1, ch: i % 2 ? 'accent' : undefined })), blob([0, .58, .32], [.48, .43, .43], { k: .16 }),
       ...mirror([0, 1, 2, 3, 4].map(i => limb([Math.sin(i * .9) * .1 + .16, .14, .02 - i * .34], [Math.sin(i * .9) * .1 + .2, .06, .04 - i * .34], .085, .075, { k: .08 })))],
     pivot: [0, .42, .1], head: (_x, y, z) => smooth(-.05, .3, z) * smooth(.15, .45, y), eyes: [.24, .65, .115], mouth: [.45, .1], cheek: [.37, .5], belly: null,
     ear: [.36, .86, .24], earSize: .75, horn: [.18, .92, .28], crown: [0, 1, .28], tail: [0, .3, -1.42], tailRadius: .18, wing: [[.2, .6, -.45], .66, .1], ridge: [],
@@ -64,7 +65,7 @@ const BODY: Record<CreatureLook['body'], () => Body> = {
 };
 
 export function planCreature(look: CreatureLook): Plan {
-  const b = BODY[look.body](), prims = [...b.prims];
+  const b = BODY[look.body](look), prims = [...b.prims];
   const from = (o: Vec3, s = 1) => (x: number, y: number, z: number): Vec3 => [o[0] + x * s, o[1] + y * s, o[2] + z * s];
   const s = b.earSize, e = from(b.ear, s);
   switch (look.ears) {
@@ -74,6 +75,12 @@ export function planCreature(look: CreatureLook): Plan {
     case 'leaf': prims.push(...mirror([blob(e(.2, .06, -.02), [.3 * s, .13 * s, .07 * s], { k: .12, rz: .42, ry: .25, ch: 'leaf' })])); break;
     case 'antennae': prims.push(...mirror([...noodle([e(-.12, 0, 0), e(-.04, .24, .02), e(.12, .4, .08)], .05, .035, { k: .1, ch: 'accent' }), blob(e(.13, .43, .09), [.09, .09, .09], { k: .05, ch: 'accent' })])); break;
     case 'frills': prims.push(...mirror([[-.08, .19, .21, .38], [0, 0, .37, .06], [-.03, -.18, .29, -.26]].flatMap(([x, y, X, Y]) => noodle([e(x, y, 0), e((x + X) / 2, (y + Y) / 2 + .02, -.05), e(X, Y, -.07)], .1 * s, .065 * s, { k: .12, ch: 'accent' })))); break;
+  }
+  let shell: Plan['shell'] = null;
+  if (look.back === 'shell') { // a round snail shell that swells out of the back
+    const [y, z, q] = ({ long: [.72, -.42, 1.06], fourLegged: [.92, -.5, 1], round: [.72, -.5, .85], tall: [.9, -.45, .9], winged: [.66, -.44, .8], floating: [.95, -.42, .8] } as const)[look.body];
+    shell = { at: [0, y, z], r: [.4 * q, .52 * q, .52 * q] };
+    prims.push(blob(shell.at, shell.r, { k: .08, ch: 'wing' }));
   }
   const c = from(b.crown);
   if (look.horns === 'nubs') { const h = from(b.horn); prims.push(...mirror([limb(h(0, 0, 0), h(.1, .25, -.02), .1, .055, { k: .12, ch: 'accent' })])); }
@@ -92,10 +99,10 @@ export function planCreature(look: CreatureLook): Plan {
     if (look.tail === 'leaf') prims.push(...noodle([t(0, 0, 0), t(.1, -.1, -.3), t(.36, -.03, -.43), t(.5, .17, -.39)], r * .8, .06, k), blob(t(.55, .31, -.38), [.11, .19, .06], { k: .1, ch: 'leaf', rz: -.35 }));
     for (const [y, z, q] of b.ridge) prims.push(blob([0, y, z], [.062 * q, .1 * q, .1 * q], { k: .1, ch: 'accent' }));
   }
-  if (b.wing && look.wings !== 'none') {
+  if (b.wing && look.wings !== 'none' && !shell) {
     const [[x, y, z], size, tilt] = b.wing, w = size * (look.wings === 'big' ? 1.25 : 1), o: PrimOptions = { ch: 'wing', wing: true };
     const q = (a: number, d: number, f = 0): Vec3 => [x + a * w, y + (d + tilt * a) * w, z + f * w];
     prims.push(...mirror([limb(q(0, 0), q(.3, .16, -.06), .115 * w, .1 * w, { ...o, k: .16 }), blob(q(.5, .3, -.12), [.4 * w, .21 * w, .075 * w], { ...o, k: .16, rz: .62 }), blob(q(.6, .1, -.14), [.23 * w, .13 * w, .065 * w], { ...o, k: .13, rz: .12 }), blob(q(.4, -.04, -.1), [.18 * w, .11 * w, .065 * w], { ...o, k: .13, rz: -.3 })]));
   }
-  return { ...b, prims, can, wingRoot: b.wing ? b.wing[0][2] : -.04, glow: look.body === 'floating' };
+  return { ...b, prims, can, wingRoot: b.wing ? b.wing[0][2] : -.04, glow: look.body === 'floating', shell };
 }

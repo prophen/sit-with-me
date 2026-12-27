@@ -1,48 +1,119 @@
-import { Canvas } from '@react-three/fiber';
-import { Component, useState, type ReactNode } from 'react';
+import { Canvas, type RootState } from '@react-three/fiber';
+import { Component, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NeutralToneMapping, PCFShadowMap } from 'three';
-import { STARTER_PLANTS } from '../shared/starters';
-import { useLocalLife } from './life/localLife';
+import { plot } from '../shared/garden';
+import { lookUp, plantOf, sitDown, standUp, type Entry, type Outcome, type Session } from '../shared/session';
+import { cleanGoal, ladderFor, unstick, type Stuck } from '../shared/steps';
+import { bookChime, cancelChime, clock, useNow } from './focus/clock';
+import { companion } from './focus/companions';
+import { canFloat, Floating, openFloating } from './focus/Floating';
+import { isShared, loadEntries, loadSession, saveEntries, saveSession } from './focus/store';
+import { useIsland } from './life/useIsland';
+import { useShared } from './live/useShared';
 import { CameraRig } from './scene/CameraRig';
 import { Creature } from './scene/Creature';
+import { Desk } from './scene/Desk';
 import { Effects } from './scene/Effects';
+import { GiftBox, SnackBerry } from './scene/Extras';
+import { Guests } from './scene/Guests';
 import { Land } from './scene/Land';
 import { Plant } from './scene/Plant';
 import { Daylight, Sky, SmallLife } from './scene/Sky';
 import { Water } from './scene/Water';
+import { AskPanel, CheckPanel, Company, Memory, PlanPanel, PlantedPanel, Theirs, WorkPanel } from './ui/Session';
 
 /** Phones and small tablets get fewer pixels and no lens effects. */
 const low = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
-
-function Life() {
-  const creatures = useLocalLife(STARTER_PLANTS);
-  return <>{creatures.map(c => <Creature key={c.id} creature={c} />)}</>;
-}
+const NAME = 'The Island That Never Sleeps';
 
 class Fallback extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? <div className="notice" role="alert"><h1>The island could not load</h1><p>It needs WebGL for 3D graphics. Turn on hardware acceleration in your browser settings, or try another browser.</p><button onClick={() => location.reload()}>Try again</button></div> : this.props.children; }
+  render() { return this.state.failed ? <div className="notice" role="alert"><h1>The island could not load</h1><p>It needs WebGL for 3D graphics. Turn on hardware acceleration in your browser settings, or try another browser.</p><button className="main" onClick={() => location.reload()}>Try again</button></div> : this.props.children; }
 }
 
-export function App() {
-  const [ready, setReady] = useState(false);
+/** The session matters more than the shared island, so a failed write never interrupts it. */
+const quietly = (e: unknown) => { if (import.meta.env.DEV) console.info('Island:', e); };
+
+type Phase = 'ask' | 'plan' | 'work' | 'check' | 'planted';
+
+function Island() {
+  const [session, setSession] = useState<Session | null>(loadSession), [entries, setEntries] = useState<Entry[]>(loadEntries);
+  const { world, apply, feed } = useIsland(w => { const g = { ...w, plants: [...w.plants, ...entries.filter(e => !isShared(e)).map(e => plantOf(e))] }; return session ? sitDown(g, session.who, Date.now(), true) : g; });
+  const shared = useShared(), { garden, waves } = shared, [planting, setPlanting] = useState(false), [note, setNote] = useState<string | null>(null);
+  const [phase, setPhase] = useState<Phase>(session ? 'work' : 'ask'), now = useNow();
+  const [goal, setGoal] = useState(''), [step, setStep] = useState(''), [rung, setRung] = useState(0), [who, setWho] = useState(session?.who ?? 'loaf'), [say, setSay] = useState<string | null>(null);
+  const [focusId, setFocus] = useState<string | null>(session?.who ?? null), [memory, setMemory] = useState<string | null>(null), [three, setThree] = useState<RootState | null>(null), [win, setWin] = useState<Window | null>(null);
+  const focus = world.creatures.find(c => c.id === focusId) ?? null, ladder = useMemo(() => ladderFor(goal), [goal]), yours = entries.at(-1), remembered = entries.find(e => e.id === memory), theirs = !remembered && garden?.find(p => p.id === memory);
+
+  const pick = useCallback((id: string) => { if (phase === 'ask') { setWho(id); setFocus(id); setMemory(null); } }, [phase]), release = useCallback(() => setFocus(null), []), sink = useCallback(() => setWin(null), []);
+  const keep = (s: Session | null) => { setSession(s); saveSession(s); };
+  const plan = () => { const g = cleanGoal(goal); setGoal(g); setRung(0); setStep(ladderFor(g)[0]); setFocus(who); setMemory(null); setPhase('plan'); };
+  // Never queued while offline: arriving late would seat you after you had finished
+  const sit = (minutes: number) => { if (shared.status === 'live') shared.sit(minutes).catch(quietly); };
+  const start = (minutes: number) => { const t = Date.now(), endsAt = t + minutes * 60_000; keep({ goal, step: step.trim(), rung, who, minutes, startedAt: t, endsAt }); bookChime(endsAt); apply(w => sitDown(w, who, t)); sit(minutes); setSay(null); setNote(null); setFocus(who); setPhase('work'); };
+  const stuck = (why: Stuck) => { if (!session) return; const u = unstick(why, session.goal, session.rung); keep({ ...session, rung: u.rung, step: u.step ?? session.step }); setSay(u.say); };
+  const check = useCallback(() => { cancelChime(); setSession(s => { if (s) apply(w => lookUp(w, s.who, Date.now())); return s; }); setSay(null); setPhase('check'); }, [apply]);
+  const more = () => { if (!session) return; const t = Date.now(), endsAt = t + 600_000; keep({ ...session, minutes: 10, startedAt: t, endsAt }); bookChime(endsAt); apply(w => sitDown(w, session.who, t, true)); sit(10); setPhase('work'); };
+  const finish = async (outcome: Outcome) => {
+    if (!session || planting) return; setPlanting(true); const goal = session.goal, who = session.who; let e: Entry | null = null;
+    if (shared.status === 'live') try { const p = await Promise.race([shared.plant(outcome), new Promise<never>((_, no) => setTimeout(no, 6000))]); e = { id: p.id, goal, who, outcome, at: p.at, x: p.x, z: p.z }; } catch (err) { quietly(err); }
+    const t = Date.now(); if (!e) { const id = `yours-${t}`; e = { id, goal, who, outcome, at: t, ...plot(world.plants, id) }; } // still yours, only on this browser
+    const mine = e, all = [...entries, mine]; setEntries(all); saveEntries(all); apply(w => standUp(w, mine, t)); setGoal(goal); setStep(''); keep(null); setFocus(who); setPhase('planted'); setPlanting(false); win?.close();
+  };
+  const wave = (id: string) => { shared.wave(id).then(() => setNote('You waved.'), () => setNote('That’s enough waving for now.')); };
+  const dig = (e: Entry) => { const gone = () => { const all = entries.filter(o => o.id !== e.id); setEntries(all); saveEntries(all); apply(w => ({ ...w, plants: w.plants.filter(p => p.id !== e.id) })); setMemory(null); }; if (isShared(e)) shared.remove(e.id).then(gone, quietly); else gone(); };
+  const again = () => { const l = ladderFor(goal); setRung(0); setStep(l[0]); setPhase('plan'); }, fresh = () => { setGoal(''); setFocus(null); setPhase('ask'); };
+
+  // Visitors' plants come and go with the shared garden. Your new one waits for your companion to get there.
+  useEffect(() => {
+    if (!garden || planting) return; const ids = new Set(garden.map(p => p.id));
+    apply(w => {
+      const have = new Map(w.plants.map(p => [p.id, p])), first = !w.plants.some(p => garden.some(g => g.id === p.id)), stay = w.plants.filter(p => p.plantedAt === undefined || p.id.startsWith('yours-') || ids.has(p.id)), fresh = garden.filter(g => !have.has(g.id));
+      return fresh.length || stay.length !== w.plants.length ? { ...w, plants: [...stay, ...fresh.map(g => plantOf({ ...g, goal: '', who: '' }, first ? 0 : Date.now()))] } : w;
+    });
+  }, [garden, planting, apply]);
+  const [seen, setSeen] = useState(0); useEffect(() => { if (waves > seen && phase === 'work') setNote('Someone waved at you.'); if (waves !== seen) setSeen(waves); }, [waves, seen, phase]);
+  useEffect(() => { if (!note) return; const id = setTimeout(() => setNote(null), 6000); return () => clearTimeout(id); }, [note]);
+
+  // The chime is booked on the audio clock and rings by itself. This only moves the screen along.
+  const over = phase === 'work' && session !== null && now >= session.endsAt;
+  useEffect(() => { if (over) { apply(w => lookUp(w, session!.who, Date.now())); setPhase('check'); } }, [over, session, apply]);
+  // After a reload, browsers allow sound only once you click something
+  useEffect(() => { if (!session || Date.now() >= session.endsAt) return; const f = () => bookChime(session.endsAt); addEventListener('pointerdown', f, { once: true }); return () => removeEventListener('pointerdown', f); }, []);
+  useEffect(() => { document.title = phase === 'work' && session ? `${clock(session.endsAt - now)} · ${companion(session.who).name} is with you` : phase === 'check' ? 'How did it go?' : NAME; }, [phase, session, now]);
+  const work = (tight: boolean) => session && phase === 'work' && <WorkPanel session={session} say={say} note={note} now={now} tight={tight} onStuck={stuck} onFinish={check} onFloat={!tight && canFloat && !win && three ? () => { openFloating().then(setWin, () => setSay('This browser wouldn’t open the small window.')); } : undefined} />;
+
   return (
-    <Fallback>
-      <main className="island" data-ready={ready} aria-label="A 3D island with plants and creatures. Drag to look around, scroll or pinch to zoom.">
-        <Canvas shadows={{ type: PCFShadowMap }} dpr={[1, low ? 1.5 : 2]} camera={{ fov: 30, near: 0.5, far: 220, position: [-4, 19, 40] }} gl={{ antialias: low, powerPreference: 'high-performance', toneMapping: NeutralToneMapping }} onCreated={state => { if (import.meta.env.DEV) Object.assign(window, { island: state.get }); setReady(true); }}>
-          <Daylight low={low} />
-          <Sky />
-          <Water />
-          <Land low={low} />
-          <SmallLife />
-          {STARTER_PLANTS.map((p, i) => <Plant key={p.id} plant={p} delay={0.3 + i * 0.03} />)}
-          <Life />
-          <CameraRig />
+    <>
+      <main className="island" data-ready={three !== null} aria-label="A 3D island where small creatures live and work. Drag to look around, scroll or pinch to zoom.">
+        <Canvas shadows={{ type: PCFShadowMap }} dpr={[1, low ? 1.5 : 2]} camera={{ fov: 30, near: 0.5, far: 220, position: [-22, 19, 36] }} gl={{ antialias: low, powerPreference: 'high-performance', toneMapping: NeutralToneMapping }} onCreated={state => { if (import.meta.env.DEV) Object.assign(window, { island: state.get }); setThree(state); }}>
+          <Daylight low={low} /><Sky /><Water /><SmallLife />
+          <Land low={low} onGround={phase === 'work' ? () => {} : feed} />
+          <Desk worker={world.creatures.find(c => c.id === who) ?? null} />
+          {world.plants.map((p, i) => <Plant key={p.id} plant={p} delay={p.plantedAt ? 0 : 0.3 + Math.min(i, 50) * 0.03} onPick={p.plantedAt === undefined || phase === 'work' ? undefined : setMemory} />)}
+          {world.creatures.map(c => <Creature key={c.id} creature={c} onPick={pick} />)}
+          <Guests people={shared.status === 'live' ? shared.people : []} onWave={wave} />
+          {world.gifts.map(g => <GiftBox key={g.id} gift={g} />)}
+          {world.snacks.map(s => <SnackBerry key={s.id} snack={s} />)}
+          <CameraRig focus={focus} panel={phase === 'work' ? 'strip' : 'sheet'} onTakeOver={release} />
           {!low && <Effects />}
         </Canvas>
       </main>
-      <h1 className="title">The Island That Never Sleeps</h1>
-    </Fallback>
+      <h1 className="title">{NAME}</h1>
+      <Company status={shared.status} count={shared.people.length} />
+      {remembered && phase !== 'work' && <Memory entry={remembered} onRemove={() => dig(remembered)} onClose={() => setMemory(null)} />}
+      {theirs && phase !== 'work' && <Theirs outcome={theirs.outcome} at={theirs.at} onClose={() => setMemory(null)} />}
+      {note && phase !== 'work' && <p className="note" role="status">{note}</p>}
+      <div className={phase === 'work' ? 'dock' : 'side'}>
+        {phase === 'ask' && <AskPanel goal={goal} who={who} onGoal={setGoal} onWho={id => { setWho(id); setFocus(id); }} onNext={plan} />}
+        {phase === 'plan' && <PlanPanel goal={goal} step={step} who={who} canShrink={rung < ladder.length - 1} onStep={setStep} onShrink={() => { setRung(rung + 1); setStep(ladder[rung + 1]); }} onBack={() => setPhase('ask')} onStart={start} />}
+        {work(false)}
+        {phase === 'check' && session && <CheckPanel session={session} now={now} onOutcome={finish} onMore={more} />}
+        {phase === 'planted' && yours && <PlantedPanel entry={yours} total={entries.length} onAgain={again} onNew={fresh} />}
+      </div>
+      {win && three && <Floating win={win} three={three} onClose={sink}>{work(true) || <section className="work tight"><p className="step">{phase === 'check' ? 'Time’s up. Tell me how it went in the main window.' : 'Nice work.'}</p></section>}</Floating>}
+    </>
   );
 }
+export const App = () => <Fallback><Island /></Fallback>;
