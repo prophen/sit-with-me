@@ -1,6 +1,7 @@
 :root { --ink: #4b2338; --soft-ink: #7c5266; --cream: #fff3dc; --tan: #ffe3b0; --butter: #ffd44d; --butter-edge: #e39a2b; --display: 'Mochiy Pop One', system-ui, sans-serif; --bounce: cubic-bezier(0.3, 1.6, 0.5, 1); color: var(--ink); font-family: 'Zen Maru Gothic', system-ui, sans-serif; font-weight: 700; }
 * { box-sizing: border-box; }
-html, body, #root { height: 100%; margin: 0; overflow: hidden; background: #a9e2f5; }
+html, body, #root { height: 100%; margin: 0; overflow: hidden; }
+html { background: #a9e2f5; }
 .island { position: fixed; inset: 0; opacity: 0; transition: opacity 0.6s; }
 .island[data-ready='true'] { opacity: 1; }
 .island canvas { touch-action: none; }
@@ -88,6 +89,7 @@ legend { padding: 0 0 9px; font-size: 16px; }
 .tight .say { font-size: 13px; } .tight .main, .tight .soft { font-size: 14px; padding: 11px 14px 12px; } .tight .chip { min-height: 36px; font-size: 13px; padding: 6px 11px; }
 
 .notice { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; }
+.notice .panel { display: grid; justify-items: center; gap: 12px; padding: 26px; }
 .notice h1 { margin: 0; font: 400 24px/1.2 var(--display); }
 .notice p { margin: 0; max-width: 40ch; line-height: 1.5; }
 

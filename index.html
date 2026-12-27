@@ -23,8 +23,21 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Sit With Me: company for the thing you've been putting off. Loaf, a lavender dragon in a straw hat, works at a small desk on a toy-like island." />
     <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      html { background: #a9e2f5; }
+      #first { position: fixed; inset: 0; background: center / cover no-repeat; }
+    </style>
   </head>
   <body>
+    <!-- A soft still of the island at the right time of day, until the real one is ready. Keep the hours in step with src/scene/daylight.ts. -->
+    <div id="first" aria-hidden="true"></div>
+    <script>
+      (function () {
+        var t = (Date.now() / 1440000) % 1, pinned = new URLSearchParams(location.search).get('time');
+        var when = { day: 'day', golden: 'golden', dawn: 'golden', night: 'night' }[pinned] || (t < 0.22 || t > 0.85 ? 'night' : t < 0.31 || t > 0.71 ? 'golden' : 'day');
+        document.getElementById('first').style.backgroundImage = 'url(/first/' + (innerWidth <= 760 ? 'tall' : 'wide') + '-' + when + '.webp)';
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

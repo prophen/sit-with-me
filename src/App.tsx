@@ -20,6 +20,7 @@ import { Guests } from './scene/Guests';
 import { Land } from './scene/Land';
 import { Plant } from './scene/Plant';
 import { Daylight, Sky, SmallLife } from './scene/Sky';
+import { Warm } from './scene/Warm';
 import { Water } from './scene/Water';
 import { AskPanel, CarePanel, CheckPanel, Company, Memory, PlanPanel, PlantedPanel, Theirs, WorkPanel } from './ui/Session';
 
@@ -30,7 +31,7 @@ const NAME = 'Sit With Me';
 class Fallback extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? <div className="notice" role="alert"><h1>The island could not load</h1><p>It needs WebGL for 3D graphics. Turn on hardware acceleration in your browser settings, or try another browser.</p><button className="main" onClick={() => location.reload()}>Try again</button></div> : this.props.children; }
+  render() { return this.state.failed ? <div className="notice"><section className="panel" role="alert"><h1>The island could not load</h1><p>It needs WebGL for 3D graphics. Turn on hardware acceleration in your browser settings, or try another browser.</p><button className="main" onClick={() => location.reload()}>Try again</button></section></div> : this.props.children; }
 }
 
 /** The session matters more than the shared island, so a failed write never interrupts it. */
@@ -44,12 +45,12 @@ function Island() {
   const shared = useShared(), { garden, waves } = shared, [planting, setPlanting] = useState(false), [note, setNote] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>(session ? 'work' : 'ask'), now = useNow();
   const [goal, setGoal] = useState(''), [step, setStep] = useState(''), [rung, setRung] = useState(0), [who, setWho] = useState(session?.who ?? 'loaf'), [say, setSay] = useState<string | null>(null);
-  const [focusId, setFocus] = useState<string | null>(session?.who ?? null), [memory, setMemory] = useState<string | null>(null), [three, setThree] = useState<RootState | null>(null), [win, setWin] = useState<Window | null>(null);
+  const [focusId, setFocus] = useState<string | null>(session?.who ?? null), [memory, setMemory] = useState<string | null>(null), [three, setThree] = useState<RootState | null>(null), [lit, setLit] = useState(false), [win, setWin] = useState<Window | null>(null);
   const [connected, setConnected] = useState(loadConnected), [ladder, setLadder] = useState<string[]>(session?.ladder ?? []), [stock, setStock] = useState(false), [thinking, setThinking] = useState(false), asked = useRef(0);
   const online = connected && shared.status === 'live', coach = online && shared.able.coach, pass = online && shared.able.voice && canListen ? shared.pass : null;
   const focus = world.creatures.find(c => c.id === focusId) ?? null, yours = entries.at(-1), remembered = entries.find(e => e.id === memory), theirs = !remembered && garden?.find(p => p.id === memory);
 
-  const pick = useCallback((id: string) => { if (phase === 'ask') { setWho(id); setFocus(id); setMemory(null); } }, [phase]), release = useCallback(() => setFocus(null), []), sink = useCallback(() => setWin(null), []);
+  const pick = useCallback((id: string) => { if (phase === 'ask') { setWho(id); setFocus(id); setMemory(null); } }, [phase]), release = useCallback(() => setFocus(null), []), light = useCallback(() => setLit(true), []), sink = useCallback(() => setWin(null), []);
   const keep = (s: Session | null) => { setSession(s); saveSession(s); };
   /** Waits for a helper, but not for long, and ignores the answer if you have moved on. Null means carry on without it. */
   const help = async <T extends { care: boolean }>(call: () => Promise<T>): Promise<T | null | 'moved on'> => {
@@ -109,18 +110,19 @@ function Island() {
 
   return (
     <>
-      <main className="island" data-ready={three !== null} aria-label="A 3D island where small creatures live and work. Drag to look around, scroll or pinch to zoom.">
-        <Canvas shadows={{ type: PCFShadowMap }} dpr={[1, low ? 1.5 : 2]} camera={{ fov: 30, near: 0.5, far: 220, position: [-22, 19, 36] }} gl={{ antialias: low, powerPreference: 'high-performance', toneMapping: NeutralToneMapping }} onCreated={state => { if (import.meta.env.DEV) Object.assign(window, { island: state.get }); setThree(state); }}>
+      <main className="island" data-ready={lit} aria-label="A 3D island where small creatures live and work. Drag to look around, scroll or pinch to zoom.">
+        <Canvas frameloop={lit ? 'always' : 'never'} shadows={{ type: PCFShadowMap }} dpr={[1, low ? 1.5 : 2]} camera={{ fov: 30, near: 0.5, far: 220, position: [-22, 19, 36] }} gl={{ antialias: low, powerPreference: 'high-performance', toneMapping: NeutralToneMapping }} onCreated={state => { if (import.meta.env.DEV) Object.assign(window, { island: state.get }); setThree(state); }}>
           <Daylight low={low} /><Sky /><Water /><SmallLife />
           <Land low={low} onGround={phase === 'work' ? () => {} : feed} />
           <Desk worker={world.creatures.find(c => c.id === who) ?? null} />
-          {world.plants.map((p, i) => <Plant key={p.id} plant={p} scale={p.plantedAt === undefined ? 1 : crowd} delay={p.plantedAt ? 0 : 0.3 + Math.min(i, 50) * 0.03} onPick={p.plantedAt === undefined || phase === 'work' ? undefined : setMemory} />)}
+          {world.plants.map((p, i) => <Plant key={p.id} plant={p} scale={p.plantedAt === undefined ? 1 : crowd} delay={p.plantedAt ? 0 : 0.1 + Math.min(i, 50) * 0.012} onPick={p.plantedAt === undefined || phase === 'work' ? undefined : setMemory} />)}
           {world.creatures.map(c => <Creature key={c.id} creature={c} onPick={pick} />)}
           <Guests people={shared.status === 'live' ? shared.people : []} onWave={wave} />
           {world.gifts.map(g => <GiftBox key={g.id} gift={g} />)}
           {world.snacks.map(s => <SnackBerry key={s.id} snack={s} />)}
           <CameraRig focus={focus} panel={phase === 'work' ? 'strip' : 'sheet'} onTakeOver={release} />
           {!low && <Effects />}
+          <Warm low={low} onReady={light} />
         </Canvas>
       </main>
       <h1 className="title">{NAME}</h1>
