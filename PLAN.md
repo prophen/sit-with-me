@@ -15,10 +15,11 @@ No streaks, scores or guilt. Two minutes counts.
 ## Build order
 | Step | What | State |
 |---|---|---|
-| 1 | Solo sessions in one browser, typed, ready-made first steps | Built |
-| 2 | Convex: shared island, server timers, one desk per person working now, waves, shared garden, limits | Built on a development deployment |
-| 3 | AssemblyAI: say the goal, "I'm stuck" and the finish. A model writes the first steps, with the ready-made ones as the fallback | Built on a development deployment |
-| 4 | Next. Deploy, build log, demo video | |
+| 1 | Solo sessions in one browser, typed, ready-made first steps | Live |
+| 2 | Convex: shared island, server timers, one desk per person working now, waves, shared garden, limits | Live |
+| 3 | AssemblyAI: say the goal, "I'm stuck" and the finish. A model writes the first steps, with the ready-made ones as the fallback | Live |
+| 4 | Deploy on Convex and keep the build log | Live |
+| 5 | Demo video | Next |
 
 ## Rules for the shared version
 - Others see that you are working, never on what. The first screen says where words go, and has a switch to keep them in the browser.

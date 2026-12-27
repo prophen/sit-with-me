@@ -10,12 +10,14 @@ const WORKLET = `registerProcessor('mic', class extends AudioWorkletProcessor {
     if (this.n === this.size) { this.port.postMessage({ sound: this.buf.buffer, level: Math.sqrt(this.sum / this.size) }, [this.buf.buffer]); this.buf = new Int16Array(this.size); this.n = 0; this.sum = 0; } } return true; }
 });`;
 const LONGEST = 45_000;
+/** "I really need to…" is somebody gathering courage, not somebody who has finished. */
+export const trailsOff = (said: string) => /(\b(to|the|a|an|my|our|their|his|her|and|but|or|so|um+|uh+|er+|like|because|with|for|of|need|want|should|just|really|it’s|it's|i|is)|,|…|-)[\s.…]*$/i.test(said);
 
 /** Call from a click. Listens until you stop talking for a moment, or until finish(). */
 export function listen({ pass, onText, onLevel, onDone, onFail }: Handlers): Listening {
-  let over = false, ending = false, open = false, text = '', stream: MediaStream | undefined, ws: WebSocket | undefined; const waiting: ArrayBuffer[] = [], timers: ReturnType<typeof setTimeout>[] = [];
+  let over = false, ending = false, open = false, text = '', said = '', quiet: ReturnType<typeof setTimeout> | undefined, stream: MediaStream | undefined, ws: WebSocket | undefined; const waiting: ArrayBuffer[] = [], timers: ReturnType<typeof setTimeout>[] = [];
   const audio = new AudioContext(); void audio.resume();
-  const close = () => { over = true; timers.forEach(clearTimeout); stream?.getTracks().forEach(t => t.stop()); void audio.close(); if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'Terminate' })); const w = ws; setTimeout(() => w?.close(), 500); };
+  const close = () => { over = true; timers.forEach(clearTimeout); clearTimeout(quiet); stream?.getTracks().forEach(t => t.stop()); void audio.close(); if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'Terminate' })); const w = ws; setTimeout(() => w?.close(), 500); };
   const done = () => { if (over) return; close(); onDone(text.trim()); }, fail = (why: 'blocked' | 'broken') => { if (over) return; close(); onFail(why); };
   const finish = () => { if (over || ending) return; ending = true; stream?.getTracks().forEach(t => t.stop()); if (open) ws!.send(JSON.stringify({ type: 'ForceEndpoint' })); timers.push(setTimeout(done, open ? 2500 : 5000)); };
   void (async () => {
@@ -29,8 +31,12 @@ export function listen({ pass, onText, onLevel, onDone, onFail }: Handlers): Lis
       ws = new WebSocket(`wss://streaming.assemblyai.com/v3/ws?${q}`);
       ws.onmessage = e => {
         const m = JSON.parse(String(e.data)) as { type: string; transcript?: string; end_of_turn?: boolean }; if (over) return;
-        if (m.type === 'Begin') { open = true; for (const w of waiting.splice(0)) ws!.send(w); if (ending) ws!.send(JSON.stringify({ type: 'ForceEndpoint' })); }
-        else if (m.type === 'Turn') { if (m.transcript) { text = m.transcript; onText(text); } if (m.end_of_turn && (text || ending)) done(); }
+        if (m.type === 'SpeechStarted') clearTimeout(quiet);
+        else if (m.type === 'Begin') { open = true; for (const w of waiting.splice(0)) ws!.send(w); if (ending) ws!.send(JSON.stringify({ type: 'ForceEndpoint' })); }
+        else if (m.type === 'Turn') { // a turn is one stretch of speech, and one thought can take several
+          const now = m.transcript?.trim() ?? ''; if (now) { clearTimeout(quiet); text = `${said} ${now}`.trim(); onText(text); }
+          if (m.end_of_turn) { if (now) said = text; if (ending) done(); else if (said) { clearTimeout(quiet); quiet = setTimeout(done, trailsOff(said) ? 5000 : 1500); } }
+        }
         else if (m.type === 'Error') { console.warn('Listening stopped'); if (text) done(); else fail('broken'); }
       };
       ws.onclose = () => (text ? done() : fail('broken')); ws.onerror = () => fail('broken'); timers.push(setTimeout(finish, LONGEST));

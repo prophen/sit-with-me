@@ -7,10 +7,12 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "deploy": "npx @convex-dev/static-hosting deploy"
   },
   "dependencies": {
     "@convex-dev/rate-limiter": "^0.5.0",
+    "@convex-dev/static-hosting": "^0.2.2",
     "@fontsource/mochiy-pop-one": "^6.0.0",
     "@fontsource/zen-maru-gothic": "^6.0.0",
     "@react-three/drei": "^10.7.9",
