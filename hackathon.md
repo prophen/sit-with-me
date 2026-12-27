@@ -1,6 +1,6 @@
 # Hackathon log
 
-- **Project:** The Island That Never Sleeps
+- **Project:** Sit With Me
 - **Event:** Build Break
 - **What it does:** Body doubling for things you've been putting off: say what you're avoiding, get a tiny first step, and a creature on a shared 3D island works beside you until it's done.
 - **Live app:** https://tremendous-marten-78.convex.site
@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** gpt-6.1-terra (OpenAI), assemblyai-stt-3-7-realtime-agent (AssemblyAI speech to text)
 - **Started:** 2026-12-27T03:07:04Z
-- **Last updated:** 2026-12-27T06:58:11Z
+- **Last updated:** 2026-12-27T07:49:05Z
 
 ## Partner evidence
 
@@ -48,3 +48,8 @@ Put the site online with the Convex static hosting component. Fixed listening
 that ended during a hesitant pause: turns are now joined, and a sentence that
 trails off gets more time (`convex/convex.config.ts`, `src/focus/listen.ts`,
 `src/focus/listen.test.ts`).
+
+### 2026-12-27 - 3ee4aec
+Renamed the app from The Island That Never Sleeps to Sit With Me, which says what
+it does. Added an icon of Loaf the dragon, a share image and link preview details
+(`index.html`, `public/icon.svg`, `public/og.jpg`).
