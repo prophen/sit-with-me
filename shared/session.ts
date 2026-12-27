@@ -4,10 +4,11 @@ import type { CreatureEntity, PlantEntity, Spot, World } from './entities';
 import { placeOf, route, Writer } from './life';
 import { gap, towards } from './motion';
 import { seeded } from './random';
+import type { Outcome } from './steps';
 import { DESK_SIDE, SEAT } from './terrain';
 
-export type Outcome = 'done' | 'started' | 'later';
-export interface Session { goal: string; step: string; rung: number; who: string; minutes: number; startedAt: number; endsAt: number }
+export type { Outcome };
+export interface Session { goal: string; step: string; rung: number; who: string; minutes: number; startedAt: number; endsAt: number; /** Smaller and smaller steps for this goal. */ ladder: string[] }
 export interface Entry { id: string; goal: string; who: string; outcome: Outcome; at: number; x: number; z: number }
 
 const DAY = 86_400_000;

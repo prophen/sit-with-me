@@ -10,7 +10,7 @@ import { RECIPE, sentenceOf, shuffle } from './recipe';
 import { plot } from './garden';
 import { plantOf, seatFor, sitDown, standUp } from './session';
 import { LOAF, STARTER_PLANTS, starterWorld } from './starters';
-import { cleanGoal, ladderFor, unstick } from './steps';
+import { cleanGoal, ladderFor, outcomeOf, unstick } from './steps';
 import { grassRadius, isPathClear, isWalkable, POND } from './terrain';
 
 const SNAIL = 'A nervous snail who brings everyone presents', T0 = 1_000_000;
@@ -98,8 +98,11 @@ describe('work sessions', () => {
     expect(cleanGoal('  a \n b ' + 'x'.repeat(500)).length).toBeLessThanOrEqual(140);
   });
   it('shrinks the step when it is too big, and never runs out of things to say', () => {
-    let rung = 0; const steps: (string | undefined)[] = []; for (let i = 0; i < 4; i++) { const u = unstick('big', 'taxes', rung); rung = u.rung; steps.push(u.step); expect(u.say).toBeTruthy(); }
+    let rung = 0; const steps: (string | undefined)[] = []; for (let i = 0; i < 4; i++) { const u = unstick('big', ladderFor('taxes'), rung); rung = u.rung; steps.push(u.step); expect(u.say).toBeTruthy(); }
     expect(new Set(steps.slice(0, 2)).size).toBe(2); expect(steps[3]).toBeUndefined();
+  });
+  it('reads how it went without a model', () => {
+    for (const [said, want] of [['I did it!', 'done'], ['yes, sent the email', 'done'], ['I got it started', 'started'], ['about half', 'started'], ['no, I didn’t', 'later'], ['not today', 'later'], ['hmm', 'started']]) expect(outcomeOf(said), said).toBe(want);
   });
   it('every companion sits down, stays for the whole session, then plants something', () => {
     for (const { id } of starterWorld(0).creatures) for (const outcome of ['done', 'started', 'later'] as const) {

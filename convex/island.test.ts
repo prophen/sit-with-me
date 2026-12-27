@@ -50,3 +50,16 @@ describe('garden', () => {
     const t = setup(); await expect((async () => { for (let i = 0; i < 12; i++) { await t.mutation(api.desks.sit, { secret: ann, minutes: 2 }); await t.mutation(api.garden.add, { secret: ann, outcome: 'done' }); } })()).rejects.toThrow('slow_down');
   });
 });
+describe('voice and coach', () => {
+  it('says so when there are no keys, instead of failing later', async () => {
+    const t = setup(); expect(await t.query(api.voice.able)).toEqual({ voice: false, coach: false });
+    await expect(t.action(api.voice.pass, { secret: ann })).rejects.toThrow('no_voice'); await expect(t.action(api.coach.plan, { secret: ann, who: 'loaf', goal: 'x' })).rejects.toThrow('no_coach');
+  });
+  it('limits paid calls and refuses anyone without a proper secret', async () => {
+    vi.stubEnv('ASSEMBLYAI_API_KEY', 'test'); const calls = vi.fn(async () => Response.json({ token: 'pass' })); vi.stubGlobal('fetch', calls);
+    try {
+      const t = setup(); await expect(t.action(api.voice.pass, { secret: 'nope' })).rejects.toThrow('bad_secret'); expect(calls).not.toHaveBeenCalled();
+      await expect((async () => { for (let i = 0; i < 15; i++) expect(await t.action(api.voice.pass, { secret: ann })).toBe('pass'); })()).rejects.toThrow('slow_down'); expect(calls).toHaveBeenCalledTimes(10);
+    } finally { vi.unstubAllGlobals(); vi.unstubAllEnvs(); }
+  });
+});

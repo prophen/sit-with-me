@@ -17,11 +17,11 @@ No streaks, scores or guilt. Two minutes counts.
 |---|---|---|
 | 1 | Solo sessions in one browser, typed, ready-made first steps | Built |
 | 2 | Convex: shared island, server timers, one desk per person working now, waves, shared garden, limits | Built on a development deployment |
-| 3 | Next. AssemblyAI: say the goal, "I'm stuck" and the finish. A model writes the first steps, with the ready-made ones as the demo fallback | |
-| 4 | Deploy, build log, demo video | |
+| 3 | AssemblyAI: say the goal, "I'm stuck" and the finish. A model writes the first steps, with the ready-made ones as the fallback | Built on a development deployment |
+| 4 | Next. Deploy, build log, demo video | |
 
 ## Rules for the shared version
-- Others see that you are working, never on what. Today the task text never leaves the browser. Voice and AI will change that, so the app must say so then.
+- Others see that you are working, never on what. The first screen says where words go, and has a switch to keep them in the browser.
 - Everyone at a desk is a real person, apart from the resident sitting with you.
 - If the island cannot be reached, a session still works from start to finish.
 

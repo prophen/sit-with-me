@@ -52,8 +52,8 @@ legend { padding: 0 0 9px; font-size: 16px; }
 .line { display: flex; align-items: center; gap: 18px; }
 .line time { min-width: 3.1ch; font: 400 38px/1 var(--display); font-variant-numeric: tabular-nums; }
 .step { font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
-.say { font-size: 15px; line-height: 1.4; color: var(--soft-ink); animation: pop 0.3s var(--bounce); transform-origin: left; }
-.say b { color: var(--ink); margin-right: 4px; }
+.say { font-size: 16px; line-height: 1.4; animation: pop 0.3s var(--bounce); transform-origin: left; }
+.say b { font: 400 14px/1 var(--display); color: #6a4be0; margin-right: 5px; }
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .acts .quiet { margin-left: auto; }
 
@@ -64,6 +64,20 @@ legend { padding: 0 0 9px; font-size: 16px; }
 .memory .theirs { margin-right: 38px; font-size: 17px; } .memory .quiet { padding: 10px 0 0; font-size: 14px; }
 .memory h2 { margin: 0 38px 6px 0; font: 400 19px/1.25 var(--display); overflow-wrap: anywhere; }
 .memory p { margin: 0; font-size: 15px; line-height: 1.4; }
+
+/* Talking */
+.talk { display: grid; gap: 8px; min-width: 0; }
+.mic { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 18px; background: #7a5cf0; color: #fff; font: 400 16px/1 var(--display); box-shadow: 0 5px 0 #5639c4; }
+.mic:active { transform: translateY(3px); box-shadow: 0 2px 0 #5639c4; } .mic.on { background: var(--ink); box-shadow: 0 5px 0 #2c1020; }
+.bars { --level: 0; display: flex; align-items: center; gap: 3px; height: 22px; } .bars i { width: 4px; border-radius: 4px; background: #ff9fd0; height: calc(5px + 17px * var(--level)); transition: height 0.09s; }
+.bars i:nth-child(1) { height: calc(5px + 9px * var(--level)); } .bars i:nth-child(4) { height: calc(5px + 11px * var(--level)); }
+.heard { font-size: 16px; line-height: 1.4; }
+.switch { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; font-size: 13px; line-height: 1.35; font-weight: 500; color: var(--soft-ink); cursor: pointer; position: relative; }
+.switch input { position: absolute; opacity: 0; } .switch i { width: 36px; height: 22px; border-radius: 22px; background: #cdb7a5; padding: 3px; transition: background 0.15s; } .switch i::after { content: ''; display: block; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: translate 0.15s; }
+.switch :checked + i { background: #7a5cf0; } .switch :checked + i::after { translate: 14px 0; } .switch :focus-visible + i { outline: 3px solid #7a5cf0; outline-offset: 2px; }
+.dots i { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: currentColor; animation: dot 1s infinite alternate; } .dots i:nth-child(2) { animation-delay: 0.2s; } .dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot { from { opacity: 0.2; } }
+.sheet a { color: inherit; }
 
 /* The small window that stays on top of your other work */
 .floating { margin: 0; height: 100vh; background: var(--cream); overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
@@ -80,8 +94,10 @@ legend { padding: 0 0 9px; font-size: 16px; }
 @media (max-width: 760px) {
   .side { left: 0; right: 0; top: auto; width: auto; padding: 0 12px max(12px, env(safe-area-inset-bottom)); }
   .panel { padding: 18px; } .sheet { gap: 11px; max-height: 78dvh; }
-  .chips .chip:nth-child(n + 3) { display: none; } .sheet h2 { font-size: 20px; }
+  .chips .chip:nth-child(n + 3), fieldset .hint { display: none; }
+  .friends { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px; padding: 3px 18px; scrollbar-width: none; } .friend { flex: none; }
+  #goal { height: 50px; } .switch { font-size: 12px; } .sheet h2 { font-size: 20px; }
   .title { font-size: 13px; } .company { font-size: 13px; } .note { bottom: auto; top: 100px; } .chip, .friend { padding: 6px 12px; font-size: 14px; }
   .dock { padding: 0 12px; } .line { gap: 14px; } .line time { font-size: 32px; } .acts .main, .acts .soft { flex: 1; }
 }
-@media (prefers-reduced-motion: reduce) { .panel, .say { animation: none; } .island, .bar i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .panel, .say, .dots i { animation: none; } .island, .bar i { transition: none; } }

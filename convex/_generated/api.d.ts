@@ -8,9 +8,11 @@
  * @module
  */
 
+import type * as coach from "../coach.js";
 import type * as desks from "../desks.js";
 import type * as garden from "../garden.js";
 import type * as visitor from "../visitor.js";
+import type * as voice from "../voice.js";
 
 import type {
   ApiFromModules,
@@ -19,9 +21,11 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  coach: typeof coach;
   desks: typeof desks;
   garden: typeof garden;
   visitor: typeof visitor;
+  voice: typeof voice;
 }>;
 
 /**

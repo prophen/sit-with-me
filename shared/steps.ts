@@ -32,9 +32,17 @@ export const STUCK = {
 } as const;
 export type Stuck = keyof typeof STUCK;
 /** What your companion says, plus a new step when one would help. */
-export function unstick(why: Stuck, goal: string, rung: number): { say: string; step?: string; rung: number } {
-  if (why === 'big') { const l = ladderFor(goal), next = Math.min(rung + 1, l.length - 1); return next > rung ? { say: 'Then let’s make it smaller.', step: l[next], rung: next } : { say: 'Do any one part of it, as badly as you like.', rung }; }
+export function unstick(why: Stuck, l: string[], rung: number): { say: string; step?: string; rung: number } {
+  if (why === 'big') { const next = Math.min(rung + 1, l.length - 1); return next > rung ? { say: 'Then let’s make it smaller.', step: l[next], rung: next } : { say: 'Do any one part of it, as badly as you like.', rung }; }
   if (why === 'dread') return { say: 'You only have to do this one step. You’re allowed to stop after it.', rung };
   if (why === 'drift') return { say: 'You came back, and that’s the hard part. Pick up the last thing you touched.', rung };
   return { say: 'Fair, it’s dull. Do the next minute as fast and as badly as you can.', rung };
+}
+
+export type Outcome = 'done' | 'started' | 'later';
+/** Reads "how did it go" when no model is available. */
+export function outcomeOf(said: string): Outcome {
+  if (/\b(started|start|some|half|part(ly)?|almost|bit|begun|began|progress)\b/i.test(said)) return 'started';
+  if (/\b(no|not|nope|didn.?t|couldn.?t|can.?t|nothing|later|tomorrow|never|gave up)\b/i.test(said)) return 'later';
+  return /\b(did|done|finished|yes|yep|yeah|sent|called|complete[d]?|made it)\b/i.test(said) ? 'done' : 'started';
 }

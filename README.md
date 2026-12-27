@@ -12,12 +12,12 @@ Company for the thing you've been putting off. Say what you're avoiding, get a t
 | --- | --- |
 | 1. Sessions, typed | Working |
 | 2. Shared island (Convex) | Working on a development deployment |
-| 3. Voice and AI (AssemblyAI) | Not started |
+| 3. Voice (AssemblyAI) and AI steps (OpenAI) | Working on a development deployment |
 | 4. Deployment | Not started |
 
 The full plan is in [PLAN.md](PLAN.md).
 
-What you type stays in your browser. Convex only learns that someone sat down, for how long, and what kind of plant they left. First steps come from a ready-made list (`shared/steps.ts`), not AI. The floating window needs a desktop browser with Document Picture-in-Picture, such as Chrome.
+Convex never stores what you say or type. It only keeps that someone sat down, for how long, and what kind of plant they left. With voice and AI on, your voice goes to AssemblyAI and your words go to OpenAI through a Convex action. A switch on the first screen turns both off, and then your words stay in the browser and first steps come from a ready-made list (`shared/steps.ts`). The floating window needs a desktop browser with Document Picture-in-Picture, such as Chrome.
 
 ## Run it
 
@@ -31,6 +31,13 @@ npm run dev      # in a second terminal
 
 `npx convex dev` writes `CONVEX_DEPLOYMENT` and `VITE_CONVEX_URL` to `.env.local`. Without them the app runs in demo mode: sessions work, but nobody else is there. See `.env.example`.
 
+For voice and AI, set two keys on the Convex deployment. The browser never sees them. Without a key, that part falls back to typing or ready-made steps.
+
+```sh
+npx convex env set ASSEMBLYAI_API_KEY   # paste when asked
+npx convex env set OPENAI_API_KEY
+```
+
 `npm test` runs the tests and `npm run build` makes a production build. Add `?time=day`, `?time=golden`, `?time=night`, or `?time=dawn` to the address to hold the time of day. Otherwise a full island day lasts 24 minutes.
 
 ## How it uses Convex
@@ -39,7 +46,17 @@ npm run dev      # in a second terminal
 - **A scheduled function frees your desk** when time is up, whether or not your browser is still open.
 - **The garden** is shared (`convex/garden.ts`). The server picks each plant's place, allows one plant per session, and lets only its owner remove it.
 - **Visitors are known by a random secret** kept in their browser. Convex stores only its hash and never sends it back.
-- **The rate limiter component** caps sitting, planting and waving, per visitor and for the whole island (`convex/visitor.ts`).
+- **The rate limiter component** caps sitting, planting, waving, listening and AI calls, per visitor and for the whole island (`convex/visitor.ts`). Paid calls also have a daily ceiling.
+
+## How it uses AssemblyAI
+
+- **You can talk at all three moments**: what you're putting off, what's in the way, and how it went.
+- **Live words as you speak.** The browser streams from the microphone straight to AssemblyAI's real-time speech-to-text (`src/focus/listen.ts`).
+- **Short-lived passes.** A Convex action mints a token that lasts 30 seconds, opens streaming only, and caps a session at one minute (`convex/voice.ts`).
+- **It waits for hesitation.** Turn detection is set to allow long pauses, because people stall when they talk about things they dread.
+- **No recordings.** The app never makes an audio file. What AssemblyAI keeps depends on the account's data settings.
+
+OpenAI then turns the words into a title and three sizes of first step, answers "I'm stuck", and reads how it went (`convex/coach.ts`). Speech is passed to it as data, replies must match a fixed shape, and a message that sounds like a crisis shows help lines instead of a timer.
 
 ## How it works
 
