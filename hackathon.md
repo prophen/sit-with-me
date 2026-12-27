@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** gpt-6.1-terra (OpenAI), assemblyai-stt-3-7-realtime-agent (AssemblyAI speech to text)
 - **Started:** 2026-12-27T03:07:04Z
-- **Last updated:** 2026-12-27T09:19:24Z
+- **Last updated:** 2026-12-27T18:05:05Z
 
 ## Partner evidence
 
@@ -61,3 +61,10 @@ the island, plants shrink a little past a dozen, and companions can walk to ever
 new one. The count of your plants now leaves out any that have made way for newer
 ones (`src/styles.css`, `shared/garden.ts`, `shared/session.ts`,
 `src/scene/Plant.tsx`, `src/App.tsx`, `shared/island.test.ts`).
+
+### 2026-12-27 - dd91578
+Made the first visit faster. A soft still of the island, matched to its time of
+day, shows while the 3D one loads. Materials are now prepared side by side
+before the first frame, and creatures start being sculpted as soon as the code
+arrives (`index.html`, `public/first/`, `src/scene/Warm.tsx`,
+`src/sculpt/useSculpture.ts`, `src/scene/CameraRig.tsx`).
