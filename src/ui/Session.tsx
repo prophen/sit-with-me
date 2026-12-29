@@ -25,8 +25,8 @@ export function AskPanel({ goal, who, pass, helper, connected, onConnected, onGo
     <form className="panel sheet" onSubmit={submit}>
       <h2><label htmlFor="goal">What have you been putting off?</label></h2>
       <textarea id="goal" rows={2} maxLength={MAX_GOAL} value={goal} placeholder="Call the dentist" onChange={e => onGoal(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) submit(e); }} />
+      {!goal && <div className="chips ideas">{IDEAS.map(i => <button type="button" className="chip" key={i} onClick={() => onGoal(i)}>{i}</button>)}</div>}
       {pass && <Mic label="Say it out loud" pass={pass} onText={onGoal} onSaid={t => { onGoal(t); onNext(t); }} />}
-      {!goal && !pass && <div className="chips">{IDEAS.map(i => <button type="button" className="chip" key={i} onClick={() => onGoal(i)}>{i}</button>)}</div>}
       <fieldset><legend>Who should sit with you?</legend>
         <div className="friends">{COMPANIONS.map(c => <label key={c.id} className="friend"><input type="radio" name="who" checked={who === c.id} onChange={() => onWho(c.id)} /><i style={{ background: c.color }} />{c.name}</label>)}</div>
         <p className="hint" aria-live="polite">{companion(who).manner}</p>
